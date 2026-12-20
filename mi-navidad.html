@@ -145,6 +145,14 @@
   #santa.on{opacity:1;pointer-events:auto}
   #santa video{width:min(100vw,100vh);height:min(100vw,100vh);object-fit:cover;display:block}
   #santaSkip{position:absolute;right:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));border:0;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-family:inherit;font-weight:600;font-size:14px;padding:10px 16px;cursor:pointer}
+  #ovWrite label span{font-weight:400;color:#6b5148;margin-left:6px}
+  .phbtns{display:flex;gap:8px}
+  .phbtns .chip{flex:1}
+  .phprev{position:relative;margin-top:8px;text-align:center}
+  .phprev img{width:120px;height:120px;object-fit:cover;border-radius:14px;border:4px solid #fff;box-shadow:0 3px 10px rgba(60,10,10,.25);transform:rotate(-2deg)}
+  .phprev button{display:block;margin:8px auto 0}
+  #rPhoto{display:block;margin:2px auto 12px;width:min(62vw,230px);height:min(62vw,230px);object-fit:cover;border-radius:6px;border:7px solid #fff;box-shadow:0 5px 16px rgba(60,10,10,.28);transform:rotate(-2deg)}
+  #rShare{display:block;width:100%;margin:12px 0 4px}
 </style>
 </head>
 <body>
@@ -257,6 +265,10 @@
   <input id="fFrom" maxlength="40" placeholder="¿Quién lo manda?" autocomplete="off">
   <label for="fMsg">Tu mensaje</label>
   <textarea id="fMsg" maxlength="400" placeholder="Escribe aquí tu mensaje de Navidad…"></textarea>
+  <label>Añade tu foto<span>(opcional)</span></label>
+  <div class="phbtns"><button type="button" class="chip" id="phCam"><b>📷 Selfie</b></button><button type="button" class="chip" id="phGal"><b>🖼️ Galería</b></button></div>
+  <div class="phprev" id="phPrev" hidden><img id="phImg" alt="Tu foto"><button type="button" class="link" id="phDel">Quitar foto</button></div>
+  <input type="file" id="phF1" accept="image/*" capture="user" hidden><input type="file" id="phF2" accept="image/*" hidden>
   <label>Un detalle para tu mensaje</label><div class="pick emo" id="pkEmo"></div>
   <div class="row"><button class="btn2" id="wCancel">Cambiar la caja</button><button class="btn" id="wSave">Dejar bajo el árbol</button></div>
 </div></div>
@@ -264,7 +276,9 @@
 <div class="ov" id="ovRead"><div class="modal">
   <div class="gcount" id="rCount"></div>
   <div class="gemoji" id="rEmoji">🎁</div>
+  <img id="rPhoto" alt="" hidden>
   <div class="msg" id="rMsg"></div><div class="from" id="rFrom"></div>
+  <button class="btn2" id="rShare">📤 Compartir como postal</button>
   <div class="gdone" id="rDone" hidden>¡Ya abriste todos tus regalos! 🎄</div>
   <div class="row"><button class="btn2" id="rClose">Cerrar</button><button class="btn" id="rNext" hidden>Siguiente ›</button></div>
 </div></div>
@@ -375,7 +389,7 @@
       return{
         create:function(name,hash){var t=lsGet(K_TREES,{}),id=newTreeId();while(t[id])id=newTreeId();t[id]={name:name,hash:hash,created:Date.now(),gifts:[]};lsSet(K_TREES,t);return Promise.resolve(id)},
         get:function(id){var t=lsGet(K_TREES,{})[id];return Promise.resolve(t?{name:t.name,hash:t.hash,created:t.created,count:t.gifts.length}:null)},
-        add:function(id,g){var t=lsGet(K_TREES,{});if(!t[id])return Promise.reject(new Error('no'));var x=gid(),ts=Date.now();t[id].gifts.push({id:x,from:g.from,msg:g.msg,emoji:g.emoji,sh:g.sh,mt:g.mt,pt:g.pt,c:g.c,rb:g.rb,ts:ts});lsSet(K_TREES,t);return Promise.resolve({id:x,ts:ts,sh:g.sh,mt:g.mt,pt:g.pt,c:g.c,rb:g.rb})},
+        add:function(id,g){var t=lsGet(K_TREES,{});if(!t[id])return Promise.reject(new Error('no'));var x=gid(),ts=Date.now();t[id].gifts.push({id:x,from:g.from,msg:g.msg,emoji:g.emoji,photo:g.photo,sh:g.sh,mt:g.mt,pt:g.pt,c:g.c,rb:g.rb,ts:ts});lsSet(K_TREES,t);return Promise.resolve({id:x,ts:ts,sh:g.sh,mt:g.mt,pt:g.pt,c:g.c,rb:g.rb})},
         list:function(id){var t=lsGet(K_TREES,{})[id];return Promise.resolve(t?t.gifts.slice():[])},
         boxes:function(id){var t=lsGet(K_TREES,{})[id];return Promise.resolve(t?t.gifts.map(function(x){return{id:x.id,paper:x.paper,ts:x.ts,sh:x.sh,mt:x.mt,pt:x.pt,c:x.c,rb:x.rb}}):[])}}
     }
@@ -393,13 +407,14 @@
         return{name:sv(f,'name'),hash:sv(f,'accessHash'),created:iv(f,'created'),count:iv(f,'giftCount')}})},
       add:function(id,g){var x=gid(),ts=Date.now(),gf={from:{stringValue:g.from},msg:{stringValue:g.msg},ts:{integerValue:String(ts)}},hasP=typeof g.sh==='number';
         if(g.emoji)gf.emoji={stringValue:g.emoji};
+        if(g.photo)gf.photo={stringValue:g.photo};
         var w=[{update:{name:DOC+'/trees/'+id+'/gifts/'+x,fields:gf},currentDocument:{exists:false}}];
         if(hasP){var bf={ts:{integerValue:String(ts)}};['sh','mt','pt','c','rb'].forEach(function(k){bf[k]={integerValue:String(g[k])}});w.push({update:{name:DOC+'/trees/'+id+'/boxes/'+x,fields:bf},currentDocument:{exists:false}})}
         w.push({transform:{document:DOC+'/trees/'+id,fieldTransforms:[{fieldPath:'giftCount',increment:{integerValue:'1'}}]}});
         return jf(BASE+':commit?'+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes:w})})
           .then(function(r){if(!r.ok)throw new Error('add '+r.status);return{id:x,ts:ts,sh:g.sh,mt:g.mt,pt:g.pt,c:g.c,rb:g.rb}})},
       list:function(id){return jf(BASE+'/trees/'+encodeURIComponent(id)+'/gifts?pageSize=300&'+KEY).then(function(r){
-        if(!r.ok)throw new Error('list '+r.status);return(r.body.documents||[]).map(function(d){var f=d.fields||{};return{id:lastId(d.name),from:sv(f,'from'),msg:sv(f,'msg'),emoji:sv(f,'emoji'),ts:iv(f,'ts')}}).sort(function(a,b){return a.ts-b.ts})})},
+        if(!r.ok)throw new Error('list '+r.status);return(r.body.documents||[]).map(function(d){var f=d.fields||{};return{id:lastId(d.name),from:sv(f,'from'),msg:sv(f,'msg'),emoji:sv(f,'emoji'),photo:sv(f,'photo'),ts:iv(f,'ts')}}).sort(function(a,b){return a.ts-b.ts})})},
       boxes:function(id){return jf(BASE+'/trees/'+encodeURIComponent(id)+'/boxes?pageSize=300&'+KEY).then(function(r){
         if(!r.ok)return[];return(r.body.documents||[]).map(function(d){var f=d.fields||{};return{id:lastId(d.name),paper:iv(f,'paper'),ts:iv(f,'ts'),sh:iv(f,'sh'),mt:iv(f,'mt'),pt:iv(f,'pt'),c:iv(f,'c'),rb:iv(f,'rb')}}).sort(function(a,b){return a.ts-b.ts})})}}
   })();
@@ -556,7 +571,7 @@
     var on=cur.owner&&isOpen()&&cur.count>0;$('btnOpenNext').hidden=!on;$('btnMemory').hidden=!on;
     if(on){var u=0;for(var i=0;i<cur.count;i++)if(!isOpened(i))u++;$('btnOpenNext').textContent=u?'🎁 Abrir mis regalos ('+u+')':'🎁 Volver a leer mis regalos'}}
   function showGift(i,g){
-    cur.reading=i;$('rCount').textContent='Regalo '+(i+1)+' de '+cur.count;$('rEmoji').textContent=g.emoji||'🎁';$('rMsg').textContent=g.msg;$('rFrom').textContent='— '+g.from;
+    cur.reading=i;$('rCount').textContent='Regalo '+(i+1)+' de '+cur.count;$('rEmoji').textContent=g.emoji||'🎁';$('rMsg').textContent=g.msg;$('rFrom').textContent='— '+g.from;var ph=$('rPhoto');if(g.photo){ph.src=g.photo;ph.hidden=false}else{ph.hidden=true;ph.removeAttribute('src')}cur.readG=g;
     var n=nextUnopened(i);$('rNext').hidden=n<0;$('rDone').hidden=n>=0||cur.count<2;refreshOwnerUI();$('ovRead').classList.add('on')}
   function openGift(i){
     withGifts(function(){
@@ -564,6 +579,45 @@
       var node=nodes[i];
       if(!isOpened(i)&&node){markOpened(i);node.userData.opening={t:0,vy:430};var p=screenPos(node);confetti(p.x,p.y);setTimeout(function(){showGift(i,g)},800)}
       else showGift(i,g)})}
+  /* ---------- foto del regalo ---------- */
+  var photo=null;
+  function setPhoto(d){photo=d;$('phPrev').hidden=!d;if(d)$('phImg').src=d;else $('phImg').removeAttribute('src');$('phF1').value='';$('phF2').value=''}
+  function readPhoto(file){
+    if(!file)return;var url=URL.createObjectURL(file),im=new Image();
+    im.onload=function(){var M=640,k=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.round(im.naturalWidth*k),h=Math.round(im.naturalHeight*k),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
+      var q=.7,d=c.toDataURL('image/jpeg',q);while(d.length>110000&&q>.35){q-=.1;d=c.toDataURL('image/jpeg',q)}
+      URL.revokeObjectURL(url);setPhoto(d)};
+    im.onerror=function(){URL.revokeObjectURL(url);toast('No se pudo leer esa foto')};im.src=url}
+  $('phCam').onclick=function(){$('phF1').click()};$('phGal').onclick=function(){$('phF2').click()};$('phDel').onclick=function(){setPhoto(null)};
+  $('phF1').onchange=function(){readPhoto(this.files[0])};$('phF2').onchange=function(){readPhoto(this.files[0])};
+  /* ---------- postal (imagen para guardar o compartir en Estados) ---------- */
+  function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+  function postal(it){return new Promise(function(done){
+    var W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d'),i,SER='Georgia,"Times New Roman",serif';
+    var bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#fbf4e4');bg.addColorStop(1,'#f3e4c4');g.fillStyle=bg;g.fillRect(0,0,W,H);
+    g.fillStyle='#7a0f1a';g.fillRect(0,0,W,22);g.fillRect(0,H-22,W,22);
+    g.strokeStyle='#d9b868';g.lineWidth=5;rr(g,46,60,W-92,H-120,34);g.stroke();g.lineWidth=2;rr(g,62,76,W-124,H-152,26);g.stroke();
+    var sd=7;function rnd(){sd=(sd*9301+49297)%233280;return sd/233280}
+    g.fillStyle='rgba(201,154,62,.35)';for(i=0;i<46;i++){var sx=90+rnd()*(W-180),sy=100+rnd()*(H-200);g.beginPath();g.arc(sx,sy,2+rnd()*4,0,7);g.fill()}
+    g.textAlign='center';g.fillStyle='#7a0f1a';g.font='italic 700 92px '+SER;g.fillText('Feliz Navidad',W/2,230);
+    g.fillStyle='#8a6a52';g.font='600 34px sans-serif';g.fillText('Un regalo para '+cur.name,W/2,292);
+    var y=350,after=function(){
+      var emo=it.emoji||'🎁';g.font='96px sans-serif';g.fillStyle='#2b1410';g.fillText(emo,W/2,y+90);y+=150;
+      var maxW=W-240,bottom=H-300,fs=64,lines;
+      for(;fs>=34;fs-=3){g.font='italic '+fs+'px '+SER;lines=wrapLines(g,it.msg,maxW);if(lines.length*(fs*1.38)<=bottom-y-110)break}
+      g.fillStyle='#2b1410';g.textAlign='center';var lh=fs*1.38,ty=y+fs;lines.forEach(function(l){g.fillText(l,W/2,ty);ty+=lh});
+      g.fillStyle='#8f1620';g.font='700 54px '+SER;g.fillText('— '+it.from,W/2,ty+50);
+      g.fillStyle='#8a6a52';g.font='600 30px sans-serif';g.fillText('Mi Navidad · 2026',W/2,H-110);
+      c.toBlob(function(b){done(b)},'image/png')};
+    if(it.photo){var im=new Image();im.onload=function(){var S=640,x=(W-S)/2-18;
+        g.save();g.translate(W/2,y+S/2+40);g.rotate(-.035);g.shadowColor='rgba(60,10,10,.35)';g.shadowBlur=30;g.shadowOffsetY=10;g.fillStyle='#fff';g.fillRect(-S/2-24,-S/2-24,S+48,S+90);g.shadowColor='transparent';
+        var k=Math.max(S/im.width,S/im.height),dw=im.width*k,dh=im.height*k;g.beginPath();g.rect(-S/2,-S/2,S,S);g.clip();g.drawImage(im,-dw/2,-dh/2,dw,dh);g.restore();y+=S+120;after()};
+      im.onerror=function(){after()};im.src=it.photo}
+    else{y+=330;after()}})}
+  $('rShare').onclick=function(){var it=cur.readG;if(!it)return;var b=this;b.disabled=true;
+    postal(it).then(function(bl){b.disabled=false;var f=new File([bl],'postal-mi-navidad.png',{type:'image/png'});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(){})}
+      else{var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast('Postal guardada como imagen')}})};
   /* confeti */
   var conf=$('conf'),cx=conf.getContext('2d'),parts=[],confOn=false;
   function confetti(x,y){
@@ -633,11 +687,11 @@
     var f=$('fFrom').value.trim(),m=$('fMsg').value.trim();
     if(!f||!m){toast('Escribe tu nombre y un mensaje');return}
     var btn=this;btn.disabled=true;closeOv('ovWrite');
-    var added=Store.add(cur.id,{from:f,msg:m,sh:spec.sh,mt:spec.mt,pt:spec.pt,c:spec.c,rb:spec.rb,emoji:pick.emo});
+    var added=Store.add(cur.id,{from:f,msg:m,sh:spec.sh,mt:spec.mt,pt:spec.pt,c:spec.c,rb:spec.rb,emoji:pick.emo,photo:photo||undefined});
     added.catch(function(){});
     santaPlay().then(function(){return added}).then(function(box){
       btn.disabled=false;santaHide();if(!cur.owner)sentAdd(cur.id,cur.name);cur.boxes.push(box);cur.count++;loadedGifts=null;giftsById={};setCount();
-      setTimeout(function(){addGift(cur.count-1,true);$('fFrom').value='';$('fMsg').value='';randSpec();setTimeout(showThanks,900)},350)})
+      setTimeout(function(){addGift(cur.count-1,true);$('fFrom').value='';$('fMsg').value='';setPhoto(null);randSpec();setTimeout(showThanks,900)},350)})
       .catch(function(){btn.disabled=false;santaHide();openOv('ovWrite');toast('No se pudo dejar el regalo. Intenta otra vez.')})};
   /* ---------- Papá Noel deja el regalo (video aparte, solo se baja al dejar un regalo) ---------- */
   var santaEl=$('santa'),santaV=$('santaV'),santaDone=null,santaTmr=null,santaDuck=null;

@@ -116,6 +116,20 @@
   .faq details[open] summary:after{content:"–"}
   .faq details p{margin:8px 0 0;font-size:14px;line-height:1.5;color:#5c433b}
   #ovHelp .modal{max-height:88vh;overflow:auto}
+  .pick{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px}
+  .pick button{width:38px;height:38px;border-radius:9px;border:2px solid transparent;box-shadow:0 0 0 1px #cdb9a0;cursor:pointer;padding:0}
+  .pick button.on{border-color:var(--paper);box-shadow:0 0 0 3px var(--ink)}
+  .pick.emo button{background:#fff;font-size:21px;line-height:1;width:40px}
+  #ovWrite .modal{max-height:92vh;overflow:auto}
+  .gcount{font-size:13px;font-weight:800;color:var(--brand);letter-spacing:.6px;text-transform:uppercase;margin-bottom:2px}
+  .gemoji{font-size:50px;line-height:1.1;margin:0 0 8px}
+  .gdone{margin:12px 0 0;font-weight:800;color:var(--ink);font-size:15px}
+  #ovRead .modal{animation:pop .5s cubic-bezier(.2,1.3,.4,1);max-height:90vh;overflow:auto}
+  @keyframes pop{0%{transform:translateY(40px) scale(.88);opacity:0}100%{transform:none;opacity:1}}
+  #conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:90}
+  .thanks{text-align:center}
+  .thanks .big{font-size:56px;line-height:1.1}
+  .thanks .ghost{margin-top:8px}
 </style>
 </head>
 <body>
@@ -159,7 +173,8 @@
         <button class="btn" id="btnShareMain" hidden>📤 Compartir mi árbol</button>
         <button class="link" id="btnMake" hidden>Crea el tuyo</button>
       </div>
-      <div class="links2" id="links2" hidden><button class="link" id="btnCode">Mi código de acceso</button></div>
+      <button class="btn block" id="btnOpenNext" hidden style="margin-top:14px">🎁 Abrir mis regalos</button>
+      <div class="links2" id="links2" hidden><button class="link" id="btnMemory" hidden>📥 Guardar mensajes</button><button class="link" id="btnCode">Mi código de acceso</button></div>
     </div>
 
     <p class="foot" id="foot"></p>
@@ -209,13 +224,25 @@
   <input id="fFrom" maxlength="40" placeholder="¿Quién lo manda?" autocomplete="off">
   <label for="fMsg">Tu mensaje</label>
   <textarea id="fMsg" maxlength="400" placeholder="Escribe aquí tu mensaje de Navidad…"></textarea>
+  <label>Elige tu caja</label><div class="pick" id="pkBox"></div>
+  <label>Un detalle para tu mensaje</label><div class="pick emo" id="pkEmo"></div>
   <div class="row"><button class="btn2" id="wCancel">Cancelar</button><button class="btn" id="wSave">Envolver</button></div>
 </div></div>
 
 <div class="ov" id="ovRead"><div class="modal">
-  <h2>Un regalo para ti</h2>
+  <div class="gcount" id="rCount"></div>
+  <div class="gemoji" id="rEmoji">🎁</div>
   <div class="msg" id="rMsg"></div><div class="from" id="rFrom"></div>
-  <div class="row"><button class="btn" id="rClose">Cerrar</button></div>
+  <div class="gdone" id="rDone" hidden>¡Ya abriste todos tus regalos! 🎄</div>
+  <div class="row"><button class="btn2" id="rClose">Cerrar</button><button class="btn" id="rNext" hidden>Siguiente ›</button></div>
+</div></div>
+
+<div class="ov" id="ovThanks"><div class="modal thanks">
+  <div class="big">🎁</div>
+  <h2>¡Regalo dejado!</h2>
+  <p id="thMsg"></p>
+  <button class="btn block" id="thMake">Crear mi propio árbol</button>
+  <button class="ghost" id="thClose">Cerrar</button>
 </div></div>
 
 <div class="ov" id="ovHelp"><div class="modal">
@@ -223,7 +250,7 @@
   <p style="margin-bottom:6px">Desliza el dedo sobre el árbol para girarlo.</p>
   <div class="faq">
     <details open><summary>¿Quién puede leer los mensajes?</summary><p>Solo el dueño del árbol, y solo desde el 25 de diciembre. Quien visita el árbol ve las cajas, pero no quién las dejó ni qué dicen.</p></details>
-    <details><summary>¿Cuándo se abren los regalos?</summary><p>El 25 de diciembre. Ese día el dueño toca cada regalo para leerlo.</p></details>
+    <details><summary>¿Cuándo se abren los regalos?</summary><p>El 25 de diciembre. Ese día el dueño toca cada regalo, o usa el botón «Abrir mis regalos», para leerlos uno por uno.</p></details>
     <details><summary>¿Para qué es el código de acceso?</summary><p>Demuestra que el árbol es tuyo: con él abres tus regalos desde cualquier teléfono. Lo ves al crear el árbol y en «Mi código de acceso». Guárdalo bien: si lo pierdes, no hay forma de recuperarlo.</p></details>
     <details><summary>¿Cómo vuelvo a entrar a mi árbol?</summary><p>En la pantalla de inicio toca «Entra con tu código» y escribe tus dos códigos.</p></details>
   </div>
@@ -237,6 +264,7 @@
   <div class="irow"><button class="btn2" id="iNo">Ahora no</button><button class="btn" id="iYes">Instalar</button></div>
 </div>
 
+<canvas id="conf"></canvas>
 <div class="toast" id="toast"></div>
 
 <script>/**
@@ -278,9 +306,9 @@
     var rw=Math.min(w,d)*.17;
     var a=new THREE.Mesh(new THREE.BoxGeometry(rw,h+2,d+2),rmat);a.position.y=h/2;g.add(a);
     var b=new THREE.Mesh(new THREE.BoxGeometry(w+2,h+2,rw),rmat);b.position.y=h/2;g.add(b);
-    var br=rw*1.5;
-    [-1,1].forEach(function(s){var l=new THREE.Mesh(new THREE.TorusGeometry(br,rw*.3,8,18),rmat);l.position.set(s*br*.95,h+br*.7,0);l.rotation.z=s*-.55;l.scale.set(.8,1,.45);g.add(l)});
-    var k=new THREE.Mesh(new THREE.SphereGeometry(rw*.6,10,8),rmat);k.position.y=h+rw*.5;g.add(k);
+    var br=rw*1.5,bow=new THREE.Group();g.add(bow);g.bow=bow;
+    [-1,1].forEach(function(s){var l=new THREE.Mesh(new THREE.TorusGeometry(br,rw*.3,8,18),rmat);l.position.set(s*br*.95,h+br*.7,0);l.rotation.z=s*-.55;l.scale.set(.8,1,.45);bow.add(l)});
+    var k=new THREE.Mesh(new THREE.SphereGeometry(rw*.6,10,8),rmat);k.position.y=h+rw*.5;bow.add(k);
     var tg=new THREE.Mesh(new THREE.PlaneGeometry(w*.22,w*.15),new THREE.MeshBasicMaterial({color:0xfff6dc,side:THREE.DoubleSide}));
     tg.position.set(w*.22,h*.62,d/2+1.5);tg.rotation.z=-.15;g.add(tg);
     return g}
@@ -292,7 +320,7 @@
   /* ---------- datos: modo prueba (este teléfono) o nube (Firebase) ---------- */
   var FIREBASE={projectId:"mi-navidad-67281",apiKey:"AIzaSyDdIPm_t5jfvNyj35flqTKd8LDR31ojDlA"};   /* ← pega aquí tu proyecto de Firebase para que funcione entre teléfonos */
   var CLOUD=!!(FIREBASE.projectId&&FIREBASE.apiKey);
-  var TARGET=new Date(2026,11,25,0,0,0),force=false;
+  var TARGET=new Date(Date.UTC(2026,11,20,4,0,0)),force=false;
   function isOpen(){return force||Date.now()>=TARGET.getTime()}
   function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
   function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -308,17 +336,20 @@
     var h=5381,o='';for(var r=0;r<8;r++){for(var i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i)+r)|0;o+=('00000000'+(h>>>0).toString(16)).slice(-8)}return Promise.resolve(o)}
 
   var Store=(function(){
+    function gid(){return rnd('abcdefghijklmnopqrstuvwxyz0123456789',14)}
     if(!CLOUD){
       return{
         create:function(name,hash){var t=lsGet(K_TREES,{}),id=newTreeId();while(t[id])id=newTreeId();t[id]={name:name,hash:hash,created:Date.now(),gifts:[]};lsSet(K_TREES,t);return Promise.resolve(id)},
         get:function(id){var t=lsGet(K_TREES,{})[id];return Promise.resolve(t?{name:t.name,hash:t.hash,created:t.created,count:t.gifts.length}:null)},
-        add:function(id,g){var t=lsGet(K_TREES,{});if(!t[id])return Promise.reject(new Error('no'));t[id].gifts.push({from:g.from,msg:g.msg,ts:Date.now()});lsSet(K_TREES,t);return Promise.resolve()},
-        list:function(id){var t=lsGet(K_TREES,{})[id];return Promise.resolve(t?t.gifts.slice():[])}}
+        add:function(id,g){var t=lsGet(K_TREES,{});if(!t[id])return Promise.reject(new Error('no'));var x=gid(),ts=Date.now();t[id].gifts.push({id:x,from:g.from,msg:g.msg,emoji:g.emoji,paper:g.paper,ts:ts});lsSet(K_TREES,t);return Promise.resolve({id:x,paper:g.paper,ts:ts})},
+        list:function(id){var t=lsGet(K_TREES,{})[id];return Promise.resolve(t?t.gifts.slice():[])},
+        boxes:function(id){var t=lsGet(K_TREES,{})[id];return Promise.resolve(t?t.gifts.map(function(x){return{id:x.id,paper:x.paper,ts:x.ts}}):[])}}
     }
     var P=FIREBASE.projectId,KEY='key='+encodeURIComponent(FIREBASE.apiKey),BASE='https://firestore.googleapis.com/v1/projects/'+P+'/databases/(default)/documents',DOC='projects/'+P+'/databases/(default)/documents';
     function jf(url,opt){return fetch(url,opt).then(function(r){return r.json().then(function(b){return{ok:r.ok,status:r.status,body:b}},function(){return{ok:r.ok,status:r.status,body:{}}})})}
     function sv(o,k){return o&&o[k]&&o[k].stringValue}
     function iv(o,k){return o&&o[k]&&Number(o[k].integerValue||0)}
+    function lastId(n){return String(n||'').split('/').pop()}
     return{
       create:function(name,hash){var id=newTreeId();
         return jf(BASE+'/trees?documentId='+id+'&'+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{name:{stringValue:name},accessHash:{stringValue:hash},created:{integerValue:String(Date.now())},giftCount:{integerValue:'0'}}})})
@@ -326,25 +357,29 @@
       get:function(id){return jf(BASE+'/trees/'+encodeURIComponent(id)+'?'+KEY).then(function(r){
         if(r.status===404||r.status===403)return null;if(!r.ok)throw new Error('get '+r.status);var f=r.body.fields||{};
         return{name:sv(f,'name'),hash:sv(f,'accessHash'),created:iv(f,'created'),count:iv(f,'giftCount')}})},
-      add:function(id,g){var gid=rnd('abcdefghijklmnopqrstuvwxyz0123456789',14);
-        return jf(BASE+':commit?'+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes:[
-          {update:{name:DOC+'/trees/'+id+'/gifts/'+gid,fields:{from:{stringValue:g.from},msg:{stringValue:g.msg},ts:{integerValue:String(Date.now())}}},currentDocument:{exists:false}},
-          {transform:{document:DOC+'/trees/'+id,fieldTransforms:[{fieldPath:'giftCount',increment:{integerValue:'1'}}]}}]})})
-          .then(function(r){if(!r.ok)throw new Error('add '+r.status)})},
+      add:function(id,g){var x=gid(),ts=Date.now(),gf={from:{stringValue:g.from},msg:{stringValue:g.msg},ts:{integerValue:String(ts)}},hasP=typeof g.paper==='number';
+        if(g.emoji)gf.emoji={stringValue:g.emoji};
+        var w=[{update:{name:DOC+'/trees/'+id+'/gifts/'+x,fields:gf},currentDocument:{exists:false}}];
+        if(hasP)w.push({update:{name:DOC+'/trees/'+id+'/boxes/'+x,fields:{paper:{integerValue:String(g.paper)},ts:{integerValue:String(ts)}}},currentDocument:{exists:false}});
+        w.push({transform:{document:DOC+'/trees/'+id,fieldTransforms:[{fieldPath:'giftCount',increment:{integerValue:'1'}}]}});
+        return jf(BASE+':commit?'+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({writes:w})})
+          .then(function(r){if(!r.ok)throw new Error('add '+r.status);return{id:x,paper:hasP?g.paper:null,ts:ts}})},
       list:function(id){return jf(BASE+'/trees/'+encodeURIComponent(id)+'/gifts?pageSize=300&'+KEY).then(function(r){
-        if(!r.ok)throw new Error('list '+r.status);return(r.body.documents||[]).map(function(d){var f=d.fields||{};return{from:sv(f,'from'),msg:sv(f,'msg'),ts:iv(f,'ts')}}).sort(function(a,b){return a.ts-b.ts})})}}
+        if(!r.ok)throw new Error('list '+r.status);return(r.body.documents||[]).map(function(d){var f=d.fields||{};return{id:lastId(d.name),from:sv(f,'from'),msg:sv(f,'msg'),emoji:sv(f,'emoji'),ts:iv(f,'ts')}}).sort(function(a,b){return a.ts-b.ts})})},
+      boxes:function(id){return jf(BASE+'/trees/'+encodeURIComponent(id)+'/boxes?pageSize=300&'+KEY).then(function(r){
+        if(!r.ok)return[];return(r.body.documents||[]).map(function(d){var f=d.fields||{};return{id:lastId(d.name),paper:iv(f,'paper'),ts:iv(f,'ts')}}).sort(function(a,b){return a.ts-b.ts})})}}
   })();
-
   /* ---------- regalos 3D según la cantidad ---------- */
   var group=new THREE.Group();scene.add(group);var nodes=[],hit=[];
   function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  function pickPaper(i,R){var r=Math.floor(R()*4),p=cur&&cur.boxes&&cur.boxes[i]&&cur.boxes[i].paper;return PAPERS[(typeof p==='number'&&PAPERS[p])?p:(i*5+r)%PAPERS.length]}
   function addGift(i,animate){
     var R=rng(1000+i*131),s=SLOTS[i%SLOTS.length],extra=Math.floor(i/SLOTS.length),
     k=.72+(s[1]/1336-.78)*2.2,                      /* más cerca de la cámara = un poco más grande */
     w=(52+R()*70)*k,h=(40+R()*84)*k,d=(52+R()*58)*k,
     px=s[0]+(extra?(R()-.5)*120:(R()-.5)*20),py=Math.min(1290,s[1]+(extra?(R()-.5)*60:(R()-.5)*14)),
-    g=makeGift(w,h,d,PAPERS[(i*5+Math.floor(R()*4))%PAPERS.length]),p=toWorld(px,py);
-    g.position.set(p.x,0,p.z);g.rotation.y=(R()-.5)*1.1;g.userData={index:i,shake:0,fall:animate?{y:520,v:0,b:0}:null};
+    g=makeGift(w,h,d,pickPaper(i,R)),p=toWorld(px,py);
+    g.position.set(p.x,0,p.z);g.rotation.y=(R()-.5)*1.1;g.userData={index:i,shake:0,fall:animate?{y:520,v:0,b:0}:null,opened:!!(cur.owner&&isOpened(i))};if(g.userData.opened&&g.bow)g.bow.visible=false;
     if(animate)g.position.y=520;
     g.traverse(function(o){if(o.isMesh)hit.push(o)});group.add(g);nodes.push(g)}
   function rebuild(count){
@@ -376,14 +411,14 @@
     if(renderer){
       pl.intensity=1.2+Math.sin(t*9)*.2+Math.sin(t*23)*.1;
       var open=isOpen()&&cur.owner;
-      nodes.forEach(function(g,i){var s=g.userData.shake;if(s>0){g.rotation.z=Math.sin(t*50)*.08*s;g.userData.shake=Math.max(0,s-.03)}else g.rotation.z=0;
+      nodes.forEach(function(g,i){if(g.userData.opening){stepOpen(g,dt);return}var s=g.userData.shake;if(s>0){g.rotation.z=Math.sin(t*50)*.08*s;g.userData.shake=Math.max(0,s-.03)}else g.rotation.z=0;
         var f=g.userData.fall;
         if(f){f.v+=2400*dt;f.y-=f.v*dt;if(f.y<=0){f.y=0;f.b++;if(f.b>=3){g.userData.fall=null}else f.v=-f.v*.38}g.position.y=f.y}
-        else g.position.y=open?Math.abs(Math.sin(t*2.4+i))*8:0});
+        else g.position.y=(open&&!g.userData.opened)?Math.abs(Math.sin(t*2.4+i))*8:0});
       renderer.render(scene,cam)}}
 
   /* ---------- pantallas ---------- */
-  var cur={id:null,name:'',created:0,count:0,owner:false,hash:''},loadedGifts=null;
+  var cur={id:null,name:'',created:0,count:0,owner:false,hash:'',boxes:[]},loadedGifts=null,giftsById={};
   function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('on')},2600)}
   function mine(){return lsGet(K_OWN,{})}
   function baseUrl(){return location.href.split('#')[0].split('?')[0]}
@@ -398,7 +433,7 @@
     if(!CLOUD){f.appendChild(document.createTextNode('Modo de prueba: los árboles y regalos se guardan solo en este teléfono. '));f.appendChild(document.createElement('br'));
       var b=document.createElement('button');b.textContent=force?'Volver a la vista normal':'Ver cómo se ve el 25 de diciembre';b.onclick=function(){force=!force;setFoot();tick()};f.appendChild(b)}}
   function tick(){
-    var w=$('when');if(!w||$('vTree').hidden)return;
+    var w=$('when');if(!w||$('vTree').hidden)return;refreshOwnerUI();
     if(isOpen()){w.textContent=cur.owner?'¡Ya puedes abrir tus regalos! Toca cada uno.':'Los regalos ya se pueden abrir. Solo los abre el dueño del árbol.';return}
     var d=TARGET.getTime()-Date.now(),dd=Math.floor(d/864e5),hh=Math.floor(d%864e5/36e5),mm=Math.floor(d%36e5/6e4),
     t=dd+(dd===1?' día ':' días ')+hh+' h '+mm+' min';
@@ -406,13 +441,14 @@
   setInterval(tick,30000);
 
   function landing(){
-    cur={id:null,name:'',created:0,count:0,owner:false,hash:''};rebuild(0);show('vLanding');setFoot();
+    cur={id:null,name:'',created:0,count:0,owner:false,hash:'',boxes:[]};rebuild(0);show('vLanding');setFoot();
     var m=mine(),ids=Object.keys(m),box=$('mine');box.textContent='';
     if(ids.length){box.hidden=false;box.appendChild(document.createTextNode('Tus árboles:'));
       ids.forEach(function(id){var b=document.createElement('button');b.textContent='El árbol de Navidad de '+m[id].name;b.onclick=function(){nav(id)};box.appendChild(b)})}else box.hidden=true}
-  function treeView(id,t){
+  function mkBoxes(n,bx){var a=(bx||[]).slice().sort(function(x,y){return x.ts-y.ts}).slice(0,n);while(a.length<n)a.push({id:null,paper:null,ts:0});return a}
+  function treeView(id,t,bx){
     var own=mine()[id];loadedGifts=null;
-    cur={id:id,name:t.name,created:t.created,count:t.count,owner:!!own,hash:t.hash};
+    cur={id:id,name:t.name,created:t.created,count:t.count,owner:!!own,hash:t.hash,boxes:mkBoxes(t.count,bx)};giftsById={};
     $('tTitle').textContent='El árbol de Navidad de '+t.name;$('tCreated').textContent='Creado el '+fmtDate(t.created);
     setCount();$('btnGift').hidden=cur.owner;$('btnMake').hidden=cur.owner;$('btnShareMain').hidden=!cur.owner;$('links2').hidden=!cur.owner;
     rebuild(t.count);show('vTree');setFoot();tick();document.title='El árbol de Navidad de '+t.name;maybeInstall()}
@@ -421,19 +457,50 @@
     id=id||new URLSearchParams(location.search).get('a');
     if(!id){document.title='Mi Navidad';landing();return}
     show('vLoading');
-    Store.get(id.toLowerCase()).then(function(t){if(!t){show('vMissing');setFoot();return}treeView(id.toLowerCase(),t)})
+    Store.get(id.toLowerCase()).then(function(t){if(!t){show('vMissing');setFoot();return}return Store.boxes(id.toLowerCase()).catch(function(){return[]}).then(function(bx){treeView(id.toLowerCase(),t,bx)})})
       .catch(function(){show('vMissing');toast('No se pudo cargar el árbol. Revisa tu internet.')})}
 
   /* abrir regalos (solo dueño, desde el 25) */
+  var K_OPEN='mi-navidad-abiertos';
+  function gkey(i){var b=cur.boxes&&cur.boxes[i];return b&&b.id?b.id:'i'+i}
+  function isOpened(i){return(lsGet(K_OPEN,{})[cur.id]||[]).indexOf(gkey(i))>-1}
+  function markOpened(i){var m=lsGet(K_OPEN,{}),a=m[cur.id]||[],k=gkey(i);if(a.indexOf(k)<0){a.push(k);m[cur.id]=a;lsSet(K_OPEN,m)}}
+  function nextUnopened(i){for(var k=1;k<=cur.count;k++){var j=(i+k)%cur.count;if(j!==i&&!isOpened(j))return j}return -1}
+  function withGifts(cb){
+    if(loadedGifts)return cb();
+    Store.list(cur.id).then(function(l){loadedGifts=l;giftsById={};l.forEach(function(g){if(g.id)giftsById[g.id]=g});cb()}).catch(function(){toast('Todavía no se pueden leer los regalos')})}
+  function giftFor(i){var b=cur.boxes&&cur.boxes[i];if(b&&b.id&&giftsById[b.id])return giftsById[b.id];return loadedGifts&&loadedGifts[i]}
+  function screenPos(n){var v=new THREE.Vector3();n.getWorldPosition(v);v.y+=40;v.project(cam);var r=stage.getBoundingClientRect();return{x:r.left+(v.x+1)/2*r.width,y:r.top+(1-v.y)/2*r.height}}
+  function stepOpen(g,dt){var o=g.userData.opening;o.t+=dt;var k=Math.min(1,o.t/.7),sn=Math.sin(k*Math.PI);
+    g.position.y=sn*80;var sc=1+sn*.2;g.scale.set(sc,sc,sc);g.rotation.z=Math.sin(o.t*40)*.06*(1-k);
+    if(g.bow&&o.t>.08){g.bow.position.y+=o.vy*dt;o.vy-=1100*dt;g.bow.rotation.z+=dt*7;g.bow.visible=o.t<.8}
+    if(k>=1){g.userData.opening=null;g.userData.opened=true;g.scale.set(1,1,1);g.position.y=0;g.rotation.z=0;if(g.bow){g.bow.visible=false;g.bow.position.y=0;g.bow.rotation.z=0}}}
+  function refreshOwnerUI(){
+    var on=cur.owner&&isOpen()&&cur.count>0;$('btnOpenNext').hidden=!on;$('btnMemory').hidden=!on;
+    if(on){var u=0;for(var i=0;i<cur.count;i++)if(!isOpened(i))u++;$('btnOpenNext').textContent=u?'🎁 Abrir mis regalos ('+u+')':'🎁 Volver a leer mis regalos'}}
+  function showGift(i,g){
+    cur.reading=i;$('rCount').textContent='Regalo '+(i+1)+' de '+cur.count;$('rEmoji').textContent=g.emoji||'🎁';$('rMsg').textContent=g.msg;$('rFrom').textContent='— '+g.from;
+    var n=nextUnopened(i);$('rNext').hidden=n<0;$('rDone').hidden=n>=0||cur.count<2;refreshOwnerUI();$('ovRead').classList.add('on')}
   function openGift(i){
-    var go=function(){var g=loadedGifts&&loadedGifts[i];if(!g){toast('Este regalo todavía no se puede leer');return}
-      $('rMsg').textContent=g.msg;$('rFrom').textContent='— '+g.from;$('ovRead').classList.add('on')};
-    if(loadedGifts)return go();
-    Store.list(cur.id).then(function(l){loadedGifts=l;go()}).catch(function(){toast('Todavía no se pueden leer los regalos')})}
-
+    withGifts(function(){
+      var g=giftFor(i);if(!g){toast('Este regalo todavía no se puede leer');return}
+      var node=nodes[i];
+      if(!isOpened(i)&&node){markOpened(i);node.userData.opening={t:0,vy:430};var p=screenPos(node);confetti(p.x,p.y);setTimeout(function(){showGift(i,g)},800)}
+      else showGift(i,g)})}
+  /* confeti */
+  var conf=$('conf'),cx=conf.getContext('2d'),parts=[],confOn=false;
+  function confetti(x,y){
+    var cols=['#c8102e','#e8c25a','#1f7a4a','#2a5cab','#f2efe6','#e3a21a','#d9457a'],dpr=Math.min(window.devicePixelRatio||1,2);
+    conf.width=innerWidth*dpr;conf.height=innerHeight*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
+    for(var i=0;i<110;i++){var a=Math.random()*Math.PI*2,sp=250+Math.random()*520;parts.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-420,r:Math.random()*6,vr:(Math.random()-.5)*14,w:6+Math.random()*7,h:4+Math.random()*6,c:cols[i%cols.length],life:1.6+Math.random()*1.2})}
+    if(confOn)return;confOn=true;var last=performance.now();
+    (function loop(now){var dt=Math.min(.05,(now-last)/1000);last=now;cx.clearRect(0,0,innerWidth,innerHeight);
+      parts=parts.filter(function(p){p.life-=dt;if(p.life<=0)return false;p.vy+=900*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.99;p.r+=p.vr*dt;
+        cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.globalAlpha=Math.min(1,p.life);cx.fillStyle=p.c;cx.fillRect(-p.w/2,-p.h/2,p.w,p.h);cx.restore();return true});
+      if(parts.length)requestAnimationFrame(loop);else{confOn=false;cx.clearRect(0,0,innerWidth,innerHeight)}})(last)}
   /* ---------- crear, entrar, códigos ---------- */
   function openOv(id){$(id).classList.add('on')}function closeOv(id){$(id).classList.remove('on')}
-  ['ovCreate','ovEnter','ovWrite','ovRead','ovHelp'].forEach(function(id){$(id).addEventListener('click',function(e){if(e.target===this)this.classList.remove('on')})});
+  ['ovCreate','ovEnter','ovWrite','ovRead','ovHelp','ovThanks'].forEach(function(id){$(id).addEventListener('click',function(e){if(e.target===this)this.classList.remove('on')})});
   function startCreate(){openOv('ovCreate');setTimeout(function(){$('cName').focus()},250)}
   $('btnCreate').onclick=startCreate;$('btnCreate2').onclick=startCreate;$('btnMake').onclick=function(){nav(null);startCreate()};
   $('cCancel').onclick=function(){closeOv('ovCreate')};
@@ -489,8 +556,8 @@
     var f=$('fFrom').value.trim(),m=$('fMsg').value.trim();
     if(!f||!m){toast('Escribe tu nombre y un mensaje');return}
     var btn=this;btn.disabled=true;
-    Store.add(cur.id,{from:f,msg:m}).then(function(){btn.disabled=false;cur.count++;loadedGifts=null;setCount();addGift(cur.count-1,true);
-      $('fFrom').value='';$('fMsg').value='';closeOv('ovWrite');toast('🎄 Regalo envuelto y dejado bajo el árbol')})
+    Store.add(cur.id,{from:f,msg:m,paper:pick.paper,emoji:pick.emo}).then(function(box){btn.disabled=false;cur.boxes.push(box);cur.count++;loadedGifts=null;giftsById={};setCount();addGift(cur.count-1,true);
+      $('fFrom').value='';$('fMsg').value='';closeOv('ovWrite');pick.paper=Math.floor(Math.random()*PAPERS.length);markPick();showThanks()})
       .catch(function(){btn.disabled=false;toast('No se pudo dejar el regalo. Intenta otra vez.')})};
   function shareTree(){
     var data={title:'Mi árbol de Navidad',text:'Déjame un regalo con un mensaje en mi árbol de Navidad. Lo abro el 25 de diciembre 🎄',url:treeUrl(cur.id)};
@@ -546,6 +613,50 @@
   (function(){var v=lsGet(K_SND,null);
     if(v===1){sndOn=true;sndUI();armed=true;document.addEventListener('pointerup',arm,true);document.addEventListener('keydown',arm,true)}
     else if(v===null)sndBtn.classList.add('pulse')})();
+
+  /* ---------- elegir caja y detalle ---------- */
+  var pick={paper:Math.floor(Math.random()*PAPERS.length),emo:'🎄'},EMOS=['🎄','❤️','⭐','🎁','😊','🙏','🎉','☃️'];
+  function hex6(n){return'#'+('000000'+n.toString(16)).slice(-6)}
+  function swBg(pp){var base=pp.tex===T_RED?'repeating-linear-gradient(135deg,#8c1420 0 5px,#c99a3e 5px 7px)':pp.tex===T_GOLD?'#b98a38':pp.tex===T_ROSE?'radial-gradient(#c0303a 24%,transparent 26%) 0 0/12px 12px,#eadbc4':hex6(pp.color),rib=hex6(pp.rib);
+    return'linear-gradient(90deg,transparent 41%,'+rib+' 41% 59%,transparent 59%),linear-gradient(0deg,transparent 41%,'+rib+' 41% 59%,transparent 59%),'+base}
+  function markPick(){var a=$('pkBox').children,i;for(i=0;i<a.length;i++)a[i].classList.toggle('on',i===pick.paper);a=$('pkEmo').children;for(i=0;i<a.length;i++)a[i].classList.toggle('on',EMOS[i]===pick.emo)}
+  PAPERS.forEach(function(pp,i){var b=document.createElement('button');b.setAttribute('aria-label','Caja '+(i+1));b.style.background=swBg(pp);b.onclick=function(){pick.paper=i;markPick()};$('pkBox').appendChild(b)});
+  EMOS.forEach(function(e){var b=document.createElement('button');b.textContent=e;b.onclick=function(){pick.emo=e;markPick()};$('pkEmo').appendChild(b)});
+  markPick();
+  function showThanks(){
+    $('thMsg').textContent='Quedó bajo el árbol de '+cur.name+'. Solo '+cur.name+' podrá abrirlo'+(isOpen()?'.':' el 25 de diciembre.')+' ¿Quieres tener tu propio árbol para que tus amigos te dejen regalos?';
+    openOv('ovThanks');confetti(innerWidth/2,innerHeight*.32)}
+  $('thClose').onclick=function(){closeOv('ovThanks')};
+  $('thMake').onclick=function(){closeOv('ovThanks');nav(null);startCreate()};
+  /* ---------- botones del dueño ---------- */
+  $('btnOpenNext').onclick=function(){var n=nextUnopened(-1);openGift(n<0?0:n)};
+  $('rNext').onclick=function(){var n=nextUnopened(cur.reading);closeOv('ovRead');if(n>=0)setTimeout(function(){openGift(n)},200)};
+  /* guardar todos los mensajes como recuerdo (imágenes) */
+  function wrapLines(g,text,maxW){var out=[];String(text).split('\n').forEach(function(p){var line='';p.split(' ').forEach(function(w){var t=line?line+' '+w:w;if(g.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t});out.push(line)});return out}
+  $('btnMemory').onclick=function(){
+    withGifts(function(){
+      var list=[];for(var i=0;i<cur.count;i++){var g=giftFor(i);if(g)list.push(g)}
+      if(!list.length){toast('Todavía no hay mensajes para guardar');return}
+      var W=1080,H=1350,pad=84,maxW=W-pad*2,pages=[],c,g,y;
+      function newPage(){c=document.createElement('canvas');c.width=W;c.height=H;g=c.getContext('2d');
+        g.fillStyle='#fbf4e4';g.fillRect(0,0,W,H);g.fillStyle='#7a0f1a';g.fillRect(0,0,W,16);
+        g.textAlign='center';g.fillStyle='#7a0f1a';g.font='italic 700 62px Georgia,serif';g.fillText('Mi Navidad 2026',W/2,130);
+        g.fillStyle='#4a2a20';g.font='700 36px sans-serif';g.fillText('Los mensajes para '+cur.name,W/2,192);
+        g.strokeStyle='#d9b868';g.lineWidth=3;g.beginPath();g.moveTo(pad,236);g.lineTo(W-pad,236);g.stroke();y=300;pages.push(c)}
+      newPage();
+      list.forEach(function(it){
+        g.font='34px Georgia,serif';var lines=wrapLines(g,it.msg,maxW-10),bh=lines.length*46+130;
+        if(y+bh>H-90&&y>300){newPage();g.font='34px Georgia,serif'}
+        g.textAlign='left';g.font='44px sans-serif';g.fillStyle='#2b1410';g.fillText(it.emoji||'🎁',pad,y+8);
+        g.font='34px Georgia,serif';var yy=y+64;lines.forEach(function(l){g.fillText(l,pad,yy);yy+=46});
+        g.textAlign='right';g.fillStyle='#8f1620';g.font='700 30px sans-serif';g.fillText('— '+it.from,W-pad,yy+14);
+        g.strokeStyle='#ead7a3';g.lineWidth=2;g.beginPath();g.moveTo(pad,yy+46);g.lineTo(W-pad,yy+46);g.stroke();
+        y=yy+90});
+      pages.forEach(function(pc,k){var q=pc.getContext('2d');q.textAlign='center';q.fillStyle='#8a7066';q.font='26px sans-serif';q.fillText((k+1)+' de '+pages.length,W/2,H-40)});
+      Promise.all(pages.map(function(pc){return new Promise(function(res){pc.toBlob(res,'image/png')})})).then(function(bl){
+        var files=bl.map(function(b,k){return new File([b],'mensajes-mi-navidad-'+(k+1)+'.png',{type:'image/png'})});
+        if(navigator.canShare&&navigator.canShare({files:files})){navigator.share({files:files}).catch(function(){})}
+        else{files.forEach(function(f,k){setTimeout(function(){var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()},k*400)});toast('Imágenes guardadas')}})})};
   frame();boot();
 })();
 </script>

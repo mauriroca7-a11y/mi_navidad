@@ -169,6 +169,7 @@
       <button class="btn block" id="btnCreate">Crear mi árbol</button>
       <button class="pill" id="btnEnter">¿Ya tienes un árbol? <b>Entra con tu código</b></button>
       <div class="mine" id="mine" hidden></div>
+      <div class="mine" id="sentBox" hidden></div>
     </div>
 
     <div id="vMissing" hidden>
@@ -187,6 +188,7 @@
         <button class="btn" id="btnGift" hidden>🎁 Dejar un regalo</button>
         <button class="btn" id="btnShareMain" hidden>📤 Compartir mi árbol</button>
         <button class="link" id="btnMake" hidden>Crea el tuyo</button>
+        <button class="link" id="btnSent" hidden>🎁 Regalos que he dejado</button>
       </div>
       <button class="btn block" id="btnOpenNext" hidden style="margin-top:14px">🎁 Abrir mis regalos</button>
       <div class="links2" id="links2" hidden><button class="link" id="btnMemory" hidden>📥 Guardar mensajes</button><button class="link" id="btnCode">Mi código de acceso</button></div>
@@ -354,7 +356,9 @@
   function isOpen(){return force||Date.now()>=TARGET.getTime()}
   function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
   function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-  var K_TREES='mi-navidad-arboles',K_OWN='mi-navidad-mios';
+  var K_TREES='mi-navidad-arboles',K_OWN='mi-navidad-mios',K_SENT='mi-navidad-enviados';
+  function sentAll(){return lsGet(K_SENT,{})}
+  function sentAdd(id,name){var a=sentAll(),o=a[id]||{name:name,n:0,ts:0};o.name=name;o.n++;o.ts=Date.now();a[id]=o;lsSet(K_SENT,a)}
 
   function rnd(alpha,n){var a=new Uint32Array(n),o='';(window.crypto||{getRandomValues:function(x){for(var i=0;i<x.length;i++)x[i]=Math.random()*4294967296}}).getRandomValues(a);for(var i=0;i<n;i++)o+=alpha[a[i]%alpha.length];return o}
   function newTreeId(){return rnd('abcdefghjkmnpqrstuvwxyz23456789',6)}
@@ -512,6 +516,10 @@
   function landing(){
     cur={id:null,name:'',created:0,count:0,owner:false,hash:'',boxes:[]};rebuild(0);show('vLanding');setFoot();
     var m=mine(),ids=Object.keys(m),box=$('mine');box.textContent='';
+    var sa=sentAll(),sids=Object.keys(sa).sort(function(x,y){return sa[y].ts-sa[x].ts}),sb=$('sentBox');sb.textContent='';
+    if(sids.length){sb.hidden=false;sb.appendChild(document.createTextNode('Regalos que he dejado:'));
+      sids.forEach(function(id){var o=sa[id],b=document.createElement('button'),d='';try{d=new Date(o.ts).toLocaleDateString('es',{day:'numeric',month:'short'})}catch(e){}
+        b.textContent='Árbol de '+o.name+' · '+o.n+(o.n===1?' regalo':' regalos')+(d?' · '+d:'');b.onclick=function(){nav(id)};sb.appendChild(b)})}else sb.hidden=true;
     if(ids.length){box.hidden=false;box.appendChild(document.createTextNode('Tus árboles:'));
       ids.forEach(function(id){var b=document.createElement('button');b.textContent='El árbol de Navidad de '+m[id].name;b.onclick=function(){nav(id)};box.appendChild(b)})}else box.hidden=true}
   function mkBoxes(n,bx){var a=(bx||[]).slice().sort(function(x,y){return x.ts-y.ts}).slice(0,n);while(a.length<n)a.push({id:null,paper:null,ts:0});return a}
@@ -521,7 +529,7 @@
     $('tTitle').textContent='El árbol de Navidad de '+t.name;$('tCreated').textContent='Creado el '+fmtDate(t.created);
     setCount();$('btnGift').hidden=cur.owner;$('btnMake').hidden=cur.owner;$('btnShareMain').hidden=!cur.owner;$('links2').hidden=!cur.owner;
     rebuild(t.count);show('vTree');setFoot();tick();document.title='El árbol de Navidad de '+t.name;maybeInstall()}
-  function setCount(){$('count').textContent=cur.count+(cur.count===1?' regalo bajo el árbol':' regalos bajo el árbol')}
+  function setCount(){$('count').textContent=cur.count+(cur.count===1?' regalo bajo el árbol':' regalos bajo el árbol');$('btnSent').hidden=!Object.keys(sentAll()).length}
   function route(id){
     id=id||new URLSearchParams(location.search).get('a');
     if(!id){document.title='Mi Navidad';landing();return}
@@ -571,7 +579,7 @@
   function openOv(id){$(id).classList.add('on')}function closeOv(id){$(id).classList.remove('on')}
   ['ovCreate','ovEnter','ovWrite','ovRead','ovHelp','ovThanks','ovBox'].forEach(function(id){$(id).addEventListener('click',function(e){if(e.target===this)this.classList.remove('on')})});
   function startCreate(){openOv('ovCreate');setTimeout(function(){$('cName').focus()},250)}
-  $('btnCreate').onclick=startCreate;$('btnCreate2').onclick=startCreate;$('btnMake').onclick=function(){nav(null);startCreate()};
+  $('btnCreate').onclick=startCreate;$('btnCreate2').onclick=startCreate;$('btnMake').onclick=function(){nav(null);startCreate()};$('btnSent').onclick=function(){nav(null)};
   $('cCancel').onclick=function(){closeOv('ovCreate')};
   $('cSave').onclick=function(){
     var name=$('cName').value.trim().replace(/\s+/g,' ');if(!name){toast('Escribe tu nombre');return}
@@ -628,7 +636,7 @@
     var added=Store.add(cur.id,{from:f,msg:m,sh:spec.sh,mt:spec.mt,pt:spec.pt,c:spec.c,rb:spec.rb,emoji:pick.emo});
     added.catch(function(){});
     santaPlay().then(function(){return added}).then(function(box){
-      btn.disabled=false;santaHide();cur.boxes.push(box);cur.count++;loadedGifts=null;giftsById={};setCount();
+      btn.disabled=false;santaHide();if(!cur.owner)sentAdd(cur.id,cur.name);cur.boxes.push(box);cur.count++;loadedGifts=null;giftsById={};setCount();
       setTimeout(function(){addGift(cur.count-1,true);$('fFrom').value='';$('fMsg').value='';randSpec();setTimeout(showThanks,900)},350)})
       .catch(function(){btn.disabled=false;santaHide();openOv('ovWrite');toast('No se pudo dejar el regalo. Intenta otra vez.')})};
   /* ---------- Papá Noel deja el regalo (video aparte, solo se baja al dejar un regalo) ---------- */

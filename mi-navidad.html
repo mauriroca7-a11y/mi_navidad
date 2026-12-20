@@ -109,10 +109,6 @@
   @keyframes ring{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.5);opacity:0}}
   .links2{display:flex;justify-content:center;gap:26px;margin-top:4px;flex-wrap:wrap}
   .links2 .link{font-size:15px}
-  .sw{display:flex;gap:14px;flex-wrap:wrap;margin:14px 0 4px}
-  .sw button{width:46px;height:46px;border-radius:50%;border:3px solid transparent;box-shadow:0 0 0 1px #cdb9a0;cursor:pointer;padding:0}
-  .sw button.on{border-color:var(--paper);box-shadow:0 0 0 3px var(--ink)}
-  .swname{font-weight:800;color:var(--ink);font-size:15px;margin:8px 0 0;min-height:20px}
   .faq details{border-top:1px solid var(--gold2);padding:11px 0}
   .faq summary{font-weight:800;color:var(--ink);font-size:15px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px}
   .faq summary::-webkit-details-marker{display:none}
@@ -163,7 +159,7 @@
         <button class="btn" id="btnShareMain" hidden>📤 Compartir mi árbol</button>
         <button class="link" id="btnMake" hidden>Crea el tuyo</button>
       </div>
-      <div class="links2" id="links2" hidden><button class="link" id="btnColors">🎨 Colores</button><button class="link" id="btnCode">Mi código de acceso</button></div>
+      <div class="links2" id="links2" hidden><button class="link" id="btnCode">Mi código de acceso</button></div>
     </div>
 
     <p class="foot" id="foot"></p>
@@ -234,13 +230,6 @@
   <div class="row"><button class="btn" id="hClose">Entendido</button></div>
 </div></div>
 
-<div class="ov" id="ovColors"><div class="modal">
-  <h2>Colores de tu árbol</h2>
-  <p>Toca un color y se ve al momento. Tus amigos lo ven cuando abren el enlace que compartes.</p>
-  <div class="sw" id="swatches"></div>
-  <div class="swname" id="swName"></div>
-  <div class="row"><button class="btn" id="cDone">Listo</button></div>
-</div></div>
 
 <div class="install" id="install" hidden role="dialog" aria-label="Instalar la app">
   <div class="ibar"><i></i></div>
@@ -417,7 +406,7 @@
   setInterval(tick,30000);
 
   function landing(){
-    cur={id:null,name:'',created:0,count:0,owner:false,hash:''};rebuild(0);applyTheme('r');show('vLanding');setFoot();
+    cur={id:null,name:'',created:0,count:0,owner:false,hash:''};rebuild(0);show('vLanding');setFoot();
     var m=mine(),ids=Object.keys(m),box=$('mine');box.textContent='';
     if(ids.length){box.hidden=false;box.appendChild(document.createTextNode('Tus árboles:'));
       ids.forEach(function(id){var b=document.createElement('button');b.textContent='El árbol de Navidad de '+m[id].name;b.onclick=function(){nav(id)};box.appendChild(b)})}else box.hidden=true}
@@ -425,7 +414,7 @@
     var own=mine()[id];loadedGifts=null;
     cur={id:id,name:t.name,created:t.created,count:t.count,owner:!!own,hash:t.hash};
     $('tTitle').textContent='El árbol de Navidad de '+t.name;$('tCreated').textContent='Creado el '+fmtDate(t.created);
-    setCount();$('btnGift').hidden=cur.owner;$('btnMake').hidden=cur.owner;$('btnShareMain').hidden=!cur.owner;$('links2').hidden=!cur.owner;applyTheme(themeFor(id,cur.owner));
+    setCount();$('btnGift').hidden=cur.owner;$('btnMake').hidden=cur.owner;$('btnShareMain').hidden=!cur.owner;$('links2').hidden=!cur.owner;
     rebuild(t.count);show('vTree');setFoot();tick();document.title='El árbol de Navidad de '+t.name;maybeInstall()}
   function setCount(){$('count').textContent=cur.count+(cur.count===1?' regalo bajo el árbol':' regalos bajo el árbol')}
   function route(id){
@@ -444,7 +433,7 @@
 
   /* ---------- crear, entrar, códigos ---------- */
   function openOv(id){$(id).classList.add('on')}function closeOv(id){$(id).classList.remove('on')}
-  ['ovCreate','ovEnter','ovWrite','ovRead','ovHelp','ovColors'].forEach(function(id){$(id).addEventListener('click',function(e){if(e.target===this)this.classList.remove('on')})});
+  ['ovCreate','ovEnter','ovWrite','ovRead','ovHelp'].forEach(function(id){$(id).addEventListener('click',function(e){if(e.target===this)this.classList.remove('on')})});
   function startCreate(){openOv('ovCreate');setTimeout(function(){$('cName').focus()},250)}
   $('btnCreate').onclick=startCreate;$('btnCreate2').onclick=startCreate;$('btnMake').onclick=function(){nav(null);startCreate()};
   $('cCancel').onclick=function(){closeOv('ovCreate')};
@@ -504,7 +493,7 @@
       $('fFrom').value='';$('fMsg').value='';closeOv('ovWrite');toast('🎄 Regalo envuelto y dejado bajo el árbol')})
       .catch(function(){btn.disabled=false;toast('No se pudo dejar el regalo. Intenta otra vez.')})};
   function shareTree(){
-    var data={title:'Mi árbol de Navidad',text:'Déjame un regalo con un mensaje en mi árbol de Navidad. Lo abro el 25 de diciembre 🎄',url:treeUrl(cur.id)+(curTheme!=='r'?'&t='+curTheme:'')};
+    var data={title:'Mi árbol de Navidad',text:'Déjame un regalo con un mensaje en mi árbol de Navidad. Lo abro el 25 de diciembre 🎄',url:treeUrl(cur.id)};
     if(navigator.share){navigator.share(data).catch(function(){})}
     else if(navigator.clipboard){navigator.clipboard.writeText(data.url).then(function(){toast('Enlace copiado')},function(){toast('No se pudo copiar')})}
     else toast('Copia el enlace desde la barra del navegador')}
@@ -544,26 +533,6 @@
     if(!q&&isStandalone()){var ids=Object.keys(mine());if(ids.length===1){nav(ids[0]);return}}
     route()}
 
-  /* ---------- colores ---------- */
-  var THEMES={
-    r:{n:'Rojo clásico',hue:0,sw:'#9b1824',v:{ink:'#7a0f1a',btn1:'#9b1824',brand:'#8f1620',gold:'#d9b868',paper:'#fbf4e4',bg:'#f6ecd9',top:'#f8efdd',gold2:'#ead7a3',page:'#4a0910'}},
-    a:{n:'Azul noche',hue:200,sw:'#2a5c9c',v:{ink:'#153b6b',btn1:'#2a5c9c',brand:'#1f4e8c',gold:'#d9b868',paper:'#f6f8fb',bg:'#e9eef4',top:'#eef2f7',gold2:'#e4dcc0',page:'#0b1d36'}},
-    m:{n:'Morado',hue:300,sw:'#8f2a78',v:{ink:'#6b1457',btn1:'#8f2a78',brand:'#7d1f68',gold:'#d9b868',paper:'#fbf3f8',bg:'#f4e8f0',top:'#f7edf4',gold2:'#ead7c8',page:'#3a0a31'}},
-    v:{n:'Verde bosque',hue:90,sw:'#2f6b40',v:{ink:'#1f4a2c',btn1:'#2f6b40',brand:'#2a5c38',gold:'#d9b868',paper:'#f7f8ea',bg:'#eef0dc',top:'#f2f4e3',gold2:'#e3deb4',page:'#0f2a17'}},
-    d:{n:'Dorado',hue:40,sw:'#b47a14',v:{ink:'#7a4a0a',btn1:'#a8680f',brand:'#8f5a0c',gold:'#d9b868',paper:'#fcf6e4',bg:'#f7edd5',top:'#faf1dc',gold2:'#ead7a3',page:'#3b2204'}}};
-  var ORDER=['r','a','m','v','d'],K_TEMA='mi-navidad-tema',curTheme='r';
-  function themeFor(id,own){if(own){var s=lsGet(K_TEMA,{})[id];if(s&&THEMES[s])return s}var q=new URLSearchParams(location.search).get('t');return THEMES[q]?q:'r'}
-  function applyTheme(k){
-    if(!THEMES[k])k='r';curTheme=k;var T=THEMES[k],st=document.documentElement.style;
-    for(var p in T.v)st.setProperty('--'+p,T.v[p]);
-    treeVideo.style.filter=T.hue?'hue-rotate('+T.hue+'deg)':'';
-    var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',T.v.bg);
-    var bs=document.querySelectorAll('#swatches button');for(var i=0;i<bs.length;i++)bs[i].classList.toggle('on',bs[i].getAttribute('data-k')===k);
-    if($('swName'))$('swName').textContent=T.n}
-  ORDER.forEach(function(k){var b=document.createElement('button');b.setAttribute('data-k',k);b.setAttribute('aria-label',THEMES[k].n);b.style.background=THEMES[k].sw;
-    b.onclick=function(){applyTheme(k);if(cur.owner&&cur.id){var t=lsGet(K_TEMA,{});t[cur.id]=k;lsSet(K_TEMA,t)}};$('swatches').appendChild(b)});
-  $('btnColors').onclick=function(){applyTheme(curTheme);openOv('ovColors')};
-  $('cDone').onclick=function(){closeOv('ovColors')};
   /* ---------- música de fondo (archivo aparte, solo se baja si la enciendes) ---------- */
   var K_SND='mi-navidad-sonido',bgm=null,sndOn=false,sndStarted=false,sndBtn=$('btnSound');
   function sndUI(){sndBtn.classList.toggle('on',sndOn);sndBtn.setAttribute('aria-pressed',sndOn?'true':'false');sndBtn.setAttribute('aria-label',sndOn?'Apagar la música':'Encender la música')}

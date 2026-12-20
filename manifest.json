@@ -1,0 +1,17 @@
+{
+  "name": "Mi Navidad",
+  "short_name": "Mi Navidad",
+  "description": "Mi árbol de Navidad: mis amigos me dejan regalos con un mensaje y los abro el 25 de diciembre.",
+  "lang": "es",
+  "id": "./mi-navidad.html",
+  "start_url": "./mi-navidad.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6ecd9",
+  "theme_color": "#f6ecd9",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

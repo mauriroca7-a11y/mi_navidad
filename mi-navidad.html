@@ -12,6 +12,20 @@
 <meta name="apple-mobile-web-app-title" content="Mi Navidad">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Mi Navidad</title>
+<meta name="description" content="Déjame un regalo con un mensaje. Se abre el 25 de diciembre.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mi Navidad">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Mi árbol de Navidad 🎄">
+<meta property="og:description" content="Déjame un regalo con un mensaje. Se abre el 25 de diciembre.">
+<meta property="og:image" content="https://mauriroca7-a11y.github.io/mi_navidad/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://mauriroca7-a11y.github.io/mi_navidad/mi-navidad.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Mi árbol de Navidad 🎄">
+<meta name="twitter:description" content="Déjame un regalo con un mensaje. Se abre el 25 de diciembre.">
+<meta name="twitter:image" content="https://mauriroca7-a11y.github.io/mi_navidad/og.jpg">
 <style>
   :root{--ink:#7a0f1a;--btn1:#9b1824;--brand:#8f1620;--gold:#d9b868;--paper:#fbf4e4;--bg:#f6ecd9;--top:#f8efdd;--gold2:#ead7a3;--page:#4a0910}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -721,11 +735,34 @@
     }catch(e){santaEnd()}})}
   function santaEnd(){if(santaDone){var d=santaDone;santaDone=null;clearInterval(santaTmr);d()}}
   $('santaSkip').onclick=function(){santaEnd()};
+  /* tarjeta para compartir (historia / estado) con el nombre del dueño */
+  function treeCard(name){return new Promise(function(done){
+    var W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d'),SER='Georgia,"Times New Roman",serif',i;
+    var bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#f6ecd9');bg.addColorStop(1,'#e3d5b6');g.fillStyle=bg;g.fillRect(0,0,W,H);
+    g.textAlign='left';g.fillStyle='#8f1620';g.font='italic 700 64px '+SER;g.fillText('Mi Navidad',90,170);
+    var t='Déjale un regalo con un mensaje a '+name+'.',fs=104,lines;
+    for(;fs>=60;fs-=4){g.font='700 '+fs+'px '+SER;lines=wrapLines(g,t,W-180);if(lines.length<=5)break}
+    g.fillStyle='#3a0a0f';var y=340;lines.forEach(function(l){g.fillText(l,90,y);y+=fs*1.14});
+    g.fillStyle='#6f4b3c';g.font='600 46px sans-serif';g.fillText('Se abre el 25 de diciembre.',90,y+60);
+    /* árbol de barras redondeadas y regalos */
+    var cx=W/2,base=1530,bw=[810,730,650,570,490,410,330,250],bh=70,gp=14,col='#1f4a35';
+    function rr(x,yy,w,h,r){g.beginPath();g.moveTo(x+r,yy);g.arcTo(x+w,yy,x+w,yy+h,r);g.arcTo(x+w,yy+h,x,yy+h,r);g.arcTo(x,yy+h,x,yy,r);g.arcTo(x,yy,x+w,yy,r);g.closePath();g.fill()}
+    g.fillStyle=col;for(i=0;i<bw.length;i++){rr(cx-bw[i]/2,base-bh-i*(bh+gp)+ (bw.length-1-i)*0,bw[i],bh,bh/2)}
+    var topY=base-bh-(bw.length-1)*(bh+gp);g.save();g.translate(cx,topY-60);g.rotate(Math.PI/4);g.fillStyle='#d9b868';g.fillRect(-26,-26,52,52);g.restore();
+    g.fillStyle='#e3d5b6';g.fillRect(0,base+170,W,6);
+    var cols=['#a62a1e','#1f4a35','#c99a3e','#1d2a55','#5a1f3d','#efe6d2','#8fa88a'],rib=['#c99a3e','#c99a3e','#8a5a18','#c99a3e','#c99a3e','#c99a3e','#c99a3e'],gx=90,gw=118,gh=[118,170,120,130,170,115,120];
+    for(i=0;i<7;i++){var x0=gx+i*(gw+12),h=gh[i];g.fillStyle=cols[i];rr(x0,base+170-h,gw,h,10);g.fillStyle=rib[i];g.fillRect(x0+gw/2-8,base+170-h,16,h)}
+    g.fillStyle='#8a6a52';g.font='600 36px sans-serif';g.textAlign='center';g.fillText('Toca el enlace para dejarle tu regalo 🎁',W/2,H-110);
+    c.toBlob(function(b){done(b)},'image/png')})}
   function shareTree(){
-    var data={title:'Mi árbol de Navidad',text:'Déjame un regalo con un mensaje en mi árbol de Navidad. Lo abro el 25 de diciembre 🎄',url:treeUrl(cur.id)};
-    if(navigator.share){navigator.share(data).catch(function(){})}
-    else if(navigator.clipboard){navigator.clipboard.writeText(data.url).then(function(){toast('Enlace copiado')},function(){toast('No se pudo copiar')})}
-    else toast('Copia el enlace desde la barra del navegador')}
+    var url=treeUrl(cur.id),data={title:'Mi árbol de Navidad',text:'Déjame un regalo con un mensaje en mi árbol de Navidad. Lo abro el 25 de diciembre 🎄',url:url};
+    function plain(){if(navigator.share){navigator.share(data).catch(function(){})}
+      else if(navigator.clipboard){navigator.clipboard.writeText(url).then(function(){toast('Enlace copiado')},function(){toast('No se pudo copiar')})}
+      else toast('Copia el enlace desde la barra del navegador')}
+    if(!(navigator.share&&navigator.canShare&&window.File)){plain();return}
+    treeCard(cur.name).then(function(bl){var f=new File([bl],'mi-arbol-de-navidad.png',{type:'image/png'});
+      if(navigator.canShare({files:[f]}))navigator.share({files:[f],text:'Déjame un regalo con un mensaje en mi árbol de Navidad 🎄 Lo abro el 25 de diciembre.\n'+url}).catch(function(){});
+      else plain()}).catch(plain)}
   $('btnShareMain').onclick=shareTree;
 
   /* ---------- instalar en el teléfono (un solo archivo, sin archivos extra) ---------- */
